@@ -22,7 +22,17 @@ return [
         'reflag' => [
             'key' => env('REFLAG_SECRET_KEY'),
             'host' => env('REFLAG_HOST', 'https://front-eu.reflag.com'),
-            'options' => [],
+            'options' => [
+                // Seconds. Defaults: connect_timeout 1.0, timeout 2.0, cache_ttl 15, failure_backoff 10.
+                // 'connect_timeout' => 1.0,
+                // 'timeout' => 2.0,
+                // 'cache_ttl' => 15,
+                // 'failure_backoff' => 10,
+            ],
+            /**
+             * Static attributes added to the "other" context of every evaluation, e.g. ['sandbox' => 'acme'].
+             */
+            'context' => [],
         ],
         'launchdarkly' => [
             'key' => env('LAUNCHDARKLY_SDK_KEY'),

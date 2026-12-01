@@ -16,6 +16,9 @@ class ReflagProvider implements FeatureFlagsProvider
 
     private ReflagClient|null $client = null;
 
+    /** @var array<string, mixed> */
+    private array $staticContext;
+
     public function __construct(
         public readonly array $config,
         public readonly LoggerInterface $logger,
@@ -25,7 +28,16 @@ class ReflagProvider implements FeatureFlagsProvider
         /** @var string $host */
         $host = Arr::get($config, 'host', ReflagClient::DEFAULT_BASE_URI);
         /** @var array $options */
-        $options = Arr::get($config, 'options');
+        $options = Arr::get($config, 'options') ?? [];
+        /** @var array<string, mixed> $staticContext */
+        $staticContext = Arr::get($config, 'context') ?? [];
+
+        $this->staticContext = array_filter(
+            $staticContext,
+            fn (mixed $value, string $key): bool => ! in_array($key, ['user', 'company'], true)
+                && $value !== null && $value !== '' && $value !== [],
+            ARRAY_FILTER_USE_BOTH,
+        );
 
         if ($key) {
             $this->client = new ReflagClient($host, $key, $options, $logger);
@@ -39,13 +51,13 @@ class ReflagProvider implements FeatureFlagsProvider
         $this->context = new ReflagContext(
             id: $id,
             email: $user->email,
-            context: $user->custom,
+            context: [...$user->custom, ...$this->staticContext],
         );
     }
 
     public function setAnonymousUser(): void
     {
-        $this->context = ReflagContext::anonymous();
+        $this->context = ReflagContext::anonymous($this->staticContext);
     }
 
     public function flag(FeatureFlagEnum $flag): bool
