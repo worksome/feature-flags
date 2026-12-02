@@ -6,6 +6,7 @@ use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
+use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Psr\Http\Message\RequestInterface;
@@ -161,6 +162,38 @@ it('does not call reflag again for a context inside the failure back-off window'
     expect($client->getFeature('test-flag', false, $context))->toBeTrue()
         ->and($this->history)->toHaveCount(2);
 });
+
+it('starts the failure back-off when a slow request fails', function () {
+    $test = $this;
+    $this->mock->append(function () use ($test) {
+        $test->now += 5;
+
+        return Create::rejectionFor(reflagConnectError());
+    }, reflagFeatures(['test-flag' => true]));
+    $client = reflagClient($this, ['failure_backoff' => 10]);
+    $context = new ReflagContext('1');
+
+    expect($client->getFeature('test-flag', false, $context))->toBeFalse();
+
+    $this->now += 7;
+    expect($client->getFeature('test-flag', false, $context))->toBeFalse()
+        ->and($this->history)->toHaveCount(1);
+});
+
+it('keeps the last known result when a later response has no features map', function (string $body) {
+    $this->mock->append(reflagFeatures(['test-flag' => true]), new Response(200, [], $body));
+    $client = reflagClient($this);
+    $context = new ReflagContext('1');
+
+    expect($client->getFeature('test-flag', false, $context))->toBeTrue();
+
+    $this->now += 20;
+    expect($client->getFeature('test-flag', false, $context))->toBeTrue()
+        ->and($this->history)->toHaveCount(2);
+})->with([
+    'missing features' => '{"success":true}',
+    'null features' => '{"success":true,"features":null}',
+]);
 
 it('returns no features for an invalid response', function (Response $response) {
     $this->mock->append($response);

@@ -107,7 +107,7 @@ class ReflagClient
                 array_shift($this->retryAfter);
             }
 
-            $this->retryAfter[$key] = $now + $this->failureBackoff;
+            $this->retryAfter[$key] = ($this->clock)() + $this->failureBackoff;
 
             return $this->cache[$key]['features'] ?? [];
         }
@@ -138,12 +138,12 @@ class ReflagClient
 
         $body = json_decode($response->getBody()->getContents(), true, flags: JSON_THROW_ON_ERROR);
 
-        if (! is_array($body) || ($body['success'] ?? false) !== true || ! is_array($body['features'] ?? [])) {
+        if (! is_array($body) || ($body['success'] ?? false) !== true || ! is_array($body['features'] ?? null)) {
             throw new ReflagInvalidResponseException();
         }
 
         /** @var array<string, mixed> $features */
-        $features = $body['features'] ?? [];
+        $features = $body['features'];
 
         return array_map(
             fn (mixed $value): bool => is_array($value) && ($value['isEnabled'] ?? false) === true,
