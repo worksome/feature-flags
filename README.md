@@ -41,6 +41,18 @@ enum FeatureFlag: string implements \Worksome\FeatureFlags\Contracts\FeatureFlag
 }
 ```
 
+### Reflag
+
+The Reflag provider fetches all flags for a context in one request and keeps the result in memory for
+`cache_ttl` seconds (default 15). Requests use `connect_timeout` 1.0 and `timeout` 2.0 seconds by default.
+If Reflag fails or times out, the provider logs a warning and serves the last known result for that context,
+or `false` when there is none, and does not call Reflag again for that context for `failure_backoff` seconds
+(default 10). Set these under `providers.reflag.options`.
+
+Use `providers.reflag.context` to send static attributes with every evaluation, for example
+`['sandbox' => 'acme']`. They are merged into the `other` context, so one Reflag environment can target
+several deployments. Booleans are sent as `true`/`false` and null values are dropped.
+
 ## Usage in Blade
 
 ```php

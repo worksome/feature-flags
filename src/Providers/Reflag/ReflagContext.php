@@ -13,9 +13,10 @@ readonly class ReflagContext
     {
     }
 
-    public static function anonymous(): self
+    /** @param array<string, mixed> $context */
+    public static function anonymous(array $context = []): self
     {
-        return new self('anonymous');
+        return new self('anonymous', context: $context);
     }
 
     public function transform(): array
@@ -28,7 +29,7 @@ readonly class ReflagContext
             ? $this->context['company']
             : [];
 
-        return Arr::dot([
+        $dotted = Arr::dot([
             'context' => [
                 'user' => [
                     ... $userContext,
@@ -43,5 +44,11 @@ readonly class ReflagContext
                 ],
             ],
         ]);
+
+        // Reflag compares strings, while the query string would encode booleans as 1/0.
+        return array_filter(
+            array_map(fn (mixed $value): mixed => is_bool($value) ? ($value ? 'true' : 'false') : $value, $dotted),
+            fn (mixed $value): bool => $value !== null,
+        );
     }
 }
